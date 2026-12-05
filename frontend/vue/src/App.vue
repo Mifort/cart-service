@@ -10,6 +10,7 @@
     </header>
 
     <p v-if="loadError" class="message">{{ loadError }}</p>
+    <p v-else-if="!catalog" class="muted">Загружаем каталог.</p>
 
     <div v-else class="layout">
       <section class="panel">
@@ -156,6 +157,7 @@ async function calculate() {
     }
     result.value = payload;
   } catch {
+    result.value = null;
     error.value = 'Сервис расчёта не ответил.';
   } finally {
     pending.value = false;
@@ -248,7 +250,7 @@ h1 {
   border-bottom: 1px solid #eee6d8;
 }
 
-.products span, td span {
+.products span {
   display: block;
   color: #6d675d;
   font-family: "Segoe UI", sans-serif;

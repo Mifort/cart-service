@@ -7,6 +7,7 @@ namespace console\controllers;
 use common\cart\CalculationException;
 use common\cart\CartCalculator;
 use common\cart\Catalog;
+use DateTimeImmutable;
 use yii\console\Controller;
 use yii\console\ExitCode;
 use yii\helpers\Json;
@@ -26,12 +27,11 @@ class CartController extends Controller
                 'registered' => true,
                 'promo_code' => 'FIT10',
                 'delivery' => 'standard',
-                'as_of' => '2026-12-05T12:00:00+03:00',
                 'items' => [
                     ['product_id' => 'whey', 'qty' => 1],
                     ['product_id' => 'tshirt', 'qty' => 1],
                 ],
-            ]);
+            ], new DateTimeImmutable('2026-12-05T12:00:00+03:00'));
         } catch (CalculationException $exception) {
             $this->stderr($exception->getMessage() . PHP_EOL);
 

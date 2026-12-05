@@ -40,6 +40,9 @@ class CartController extends Controller
         }
 
         try {
+            // Дату задаёт сервер. Поле as_of из тела запроса калькулятор не читает.
+            unset($payload['as_of']);
+
             return (new CartCalculator(Catalog::fromDefault()))->calculate($payload);
         } catch (CalculationException $exception) {
             Yii::$app->response->statusCode = 422;

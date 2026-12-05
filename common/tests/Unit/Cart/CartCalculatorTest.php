@@ -7,11 +7,12 @@ namespace common\tests\Unit\Cart;
 use common\cart\CalculationException;
 use common\cart\CartCalculator;
 use common\cart\Catalog;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class CartCalculatorTest extends TestCase
 {
-    private const string AS_OF = '2026-12-05T12:00:00+03:00';
+    private const AS_OF = '2026-12-05T12:00:00+03:00';
 
     public function testCategoryPromotionsDoNotStackAndParentStillApplies(): void
     {
@@ -75,6 +76,12 @@ final class CartCalculatorTest extends TestCase
         );
 
         $this->assertSame(808, $result['lines'][0]['line_total']);
+
+        $three = $this->calculate(
+            [['product_id' => 'bar', 'qty' => 3]],
+            ['registered' => true],
+        );
+        $this->assertSame(2423, $three['lines'][0]['line_total']);
     }
 
     public function testPromoMinimumUsesTheSumBeforeThePromo(): void
@@ -96,6 +103,57 @@ final class CartCalculatorTest extends TestCase
         }
     }
 
+    public function testPromoThatHasNotStartedIsRejected(): void
+    {
+        $this->expectException(CalculationException::class);
+        try {
+            $this->calculate(
+                [['product_id' => 'whey', 'qty' => 1]],
+                ['promo_code' => 'FIT10'],
+                new DateTimeImmutable('2026-11-15T12:00:00+03:00'),
+            );
+        } catch (CalculationException $exception) {
+            $this->assertSame('promo_not_started', $exception->errorCode);
+            throw $exception;
+        }
+    }
+
+    public function testQuantityAboveTheLimitIsRejected(): void
+    {
+        $this->expectException(CalculationException::class);
+        $this->expectExceptionMessage('Одного товара можно взять не больше 100.');
+
+        $this->calculate([['product_id' => 'whey', 'qty' => 101]]);
+    }
+
+    public function testMergedQuantityAboveTheLimitIsRejected(): void
+    {
+        $this->expectException(CalculationException::class);
+        try {
+            $this->calculate([
+                ['product_id' => 'whey', 'qty' => 60],
+                ['product_id' => 'whey', 'qty' => 41],
+            ]);
+        } catch (CalculationException $exception) {
+            $this->assertSame('invalid_quantity', $exception->errorCode);
+            throw $exception;
+        }
+    }
+
+    public function testPayloadDateDoesNotMoveTheClock(): void
+    {
+        $this->expectException(CalculationException::class);
+        try {
+            $this->calculate(
+                [['product_id' => 'whey', 'qty' => 1]],
+                ['promo_code' => 'WARMUP', 'as_of' => '2026-11-15'],
+            );
+        } catch (CalculationException $exception) {
+            $this->assertSame('promo_expired', $exception->errorCode);
+            throw $exception;
+        }
+    }
+
     public function testUnknownPromoIsRejected(): void
     {
         $this->expectException(CalculationException::class);
@@ -111,11 +169,13 @@ final class CartCalculatorTest extends TestCase
     {
         $lastDay = $this->calculate(
             [['product_id' => 'whey', 'qty' => 1]],
-            ['as_of' => '2026-12-20T23:30:00+03:00'],
+            [],
+            new DateTimeImmutable('2026-12-20T23:30:00+03:00'),
         );
         $nextDay = $this->calculate(
             [['product_id' => 'whey', 'qty' => 1]],
-            ['as_of' => '2026-12-20T22:30:00Z'],
+            [],
+            new DateTimeImmutable('2026-12-20T22:30:00Z'),
         );
 
         $this->assertSame(20, $lastDay['lines'][0]['category_discount_percent']);
@@ -210,14 +270,13 @@ final class CartCalculatorTest extends TestCase
      * @param array<string, mixed> $extra
      * @return array<string, mixed>
      */
-    private function calculate(array $items, array $extra = []): array
+    private function calculate(array $items, array $extra = [], ?DateTimeImmutable $asOf = null): array
     {
         $calculator = new CartCalculator(Catalog::fromDefault());
 
         return $calculator->calculate(array_merge([
             'items' => $items,
             'delivery' => 'standard',
-            'as_of' => self::AS_OF,
-        ], $extra));
+        ], $extra), $asOf ?? new DateTimeImmutable(self::AS_OF));
     }
 }

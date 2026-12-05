@@ -6,7 +6,6 @@ namespace common\cart;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Throwable;
 
 /**
  * Считает корзину. Правила, которые в задании можно прочитать по-разному, собраны здесь,
@@ -17,13 +16,17 @@ use Throwable;
  * строка округляется один раз, в конце, половина вверх.
  * Акции категорий не складываются: берётся наибольший процент.
  * Скрытая категория выключает только свою акцию, акция родителя на товар доходит.
+ * Скрытый родитель детей не прячет.
  * Порог промокода считается от товаров после акции и скидки покупателя, до промокода и без доставки.
  * Один порог заказа включает подарок и бесплатную обычную доставку. Экспресс этим порогом не обнуляется.
  * Платная доставка добавляется к платежу юрлица delivery.paid_by.
+ * Момент расчёта приходит вторым аргументом. Без него берётся текущее время Москвы, тело запроса дату не задаёт.
+ * Одного товара не больше MAX_QTY штук.
  */
 final class CartCalculator
 {
-    private const string TIMEZONE = 'Europe/Moscow';
+    private const TIMEZONE = 'Europe/Moscow';
+    private const MAX_QTY = 100;
 
     public function __construct(private readonly Catalog $catalog)
     {
@@ -33,9 +36,9 @@ final class CartCalculator
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
-    public function calculate(array $input): array
+    public function calculate(array $input, ?DateTimeImmutable $asOf = null): array
     {
-        $asOf = $this->asOf($input);
+        $asOf = $this->asOf($asOf);
         $registered = $this->registered($input);
         $deliveryType = $this->deliveryType($input);
         $items = $this->items($input);
@@ -113,29 +116,14 @@ final class CartCalculator
         ];
     }
 
-    /**
-     * @param array<string, mixed> $input
-     */
-    private function asOf(array $input): DateTimeImmutable
+    private function asOf(?DateTimeImmutable $asOf): DateTimeImmutable
     {
         $timezone = new DateTimeZone(self::TIMEZONE);
-        $raw = $input['as_of'] ?? null;
-        if ($raw === null || $raw === '') {
+        if ($asOf === null) {
             return new DateTimeImmutable('now', $timezone);
         }
-        if (!is_string($raw)) {
-            throw new CalculationException('invalid_date', 'Дата расчёта должна быть строкой.');
-        }
 
-        try {
-            $parsed = preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/', $raw) === 1
-                ? new DateTimeImmutable($raw)
-                : new DateTimeImmutable($raw, $timezone);
-        } catch (Throwable) {
-            throw new CalculationException('invalid_date', 'Дата расчёта задана неверно.');
-        }
-
-        return $parsed->setTimezone($timezone);
+        return $asOf->setTimezone($timezone);
     }
 
     /**
@@ -183,7 +171,14 @@ final class CartCalculator
             if ($item['qty'] < 1) {
                 throw new CalculationException('invalid_quantity', 'Количество должно быть больше нуля.');
             }
-            $quantities[$item['product_id']] = ($quantities[$item['product_id']] ?? 0) + $item['qty'];
+            if ($item['qty'] > self::MAX_QTY) {
+                throw new CalculationException('invalid_quantity', 'Одного товара можно взять не больше ' . self::MAX_QTY . '.');
+            }
+            $next = ($quantities[$item['product_id']] ?? 0) + $item['qty'];
+            if ($next > self::MAX_QTY) {
+                throw new CalculationException('invalid_quantity', 'Одного товара можно взять не больше ' . self::MAX_QTY . '.');
+            }
+            $quantities[$item['product_id']] = $next;
         }
 
         $items = [];
@@ -251,7 +246,10 @@ final class CartCalculator
         }
 
         $day = $asOf->format('Y-m-d');
-        if ($day < $promo['from'] || $day > $promo['to']) {
+        if ($day < $promo['from']) {
+            throw new CalculationException('promo_not_started', 'Срок промокода ещё не начался.');
+        }
+        if ($day > $promo['to']) {
             throw new CalculationException('promo_expired', 'Срок промокода истёк.');
         }
         if ($promo['min_amount'] !== null && $prePromoSubtotal < $promo['min_amount']) {
