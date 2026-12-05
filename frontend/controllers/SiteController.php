@@ -88,9 +88,9 @@ class SiteController extends Controller
      *
      * @return string
      */
-    public function actionIndex(): string
+    public function actionIndex(): Response
     {
-        return $this->render('index');
+        return $this->redirect('/cart/');
     }
 
     /**
