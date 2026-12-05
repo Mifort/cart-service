@@ -1,0 +1,115 @@
+{
+    "legal_entities": [
+        {"id": "nutrition", "name": "ООО «СпортПит»"},
+        {"id": "merch", "name": "ООО «Мерч Про»"}
+    ],
+    "registered_discount_percent": 5,
+    "order_threshold": 5000,
+    "delivery": {
+        "standard": 350,
+        "express": 900,
+        "paid_by": "nutrition"
+    },
+    "gift_product_id": "shaker",
+    "categories": [
+        {
+            "id": "nutrition",
+            "name": "Спортивное питание",
+            "parent_id": null,
+            "hidden": false,
+            "promotion": {"percent": 10, "from": "2026-12-01", "to": "2026-12-31"}
+        },
+        {
+            "id": "protein",
+            "name": "Протеин",
+            "parent_id": "nutrition",
+            "hidden": false,
+            "promotion": {"percent": 20, "from": "2026-12-01", "to": "2026-12-20"}
+        },
+        {
+            "id": "amino",
+            "name": "Аминокислоты",
+            "parent_id": "nutrition",
+            "hidden": false,
+            "promotion": null
+        },
+        {
+            "id": "outlet",
+            "name": "Архив акций",
+            "parent_id": "nutrition",
+            "hidden": true,
+            "promotion": {"percent": 40, "from": "2026-01-01", "to": "2026-12-31"}
+        },
+        {
+            "id": "merch",
+            "name": "Мерч",
+            "parent_id": null,
+            "hidden": false,
+            "promotion": {"percent": 5, "from": "2026-11-01", "to": "2026-11-30"}
+        },
+        {
+            "id": "accessories",
+            "name": "Аксессуары",
+            "parent_id": "merch",
+            "hidden": false,
+            "promotion": {"percent": 15, "from": "2026-12-01", "to": "2026-12-31"}
+        }
+    ],
+    "products": [
+        {
+            "id": "whey",
+            "name": "Сывороточный протеин 900 г",
+            "price": 3490,
+            "legal_entity": "nutrition",
+            "categories": ["protein"]
+        },
+        {
+            "id": "casein",
+            "name": "Казеин 800 г",
+            "price": 2890,
+            "legal_entity": "nutrition",
+            "categories": ["protein", "outlet"]
+        },
+        {
+            "id": "bcaa",
+            "name": "BCAA 300 г",
+            "price": 1590,
+            "legal_entity": "nutrition",
+            "categories": ["amino"]
+        },
+        {
+            "id": "creatine",
+            "name": "Креатин 250 г",
+            "price": 990,
+            "legal_entity": "nutrition",
+            "categories": ["outlet"]
+        },
+        {
+            "id": "tshirt",
+            "name": "Футболка клуба",
+            "price": 1990,
+            "legal_entity": "merch",
+            "categories": ["merch"]
+        },
+        {
+            "id": "bar",
+            "name": "Батончик",
+            "price": 1000,
+            "legal_entity": "merch",
+            "categories": ["accessories"]
+        },
+        {
+            "id": "shaker",
+            "name": "Шейкер в подарок",
+            "price": 490,
+            "legal_entity": "merch",
+            "categories": ["merch"],
+            "gift": true
+        }
+    ],
+    "promo_codes": [
+        {"code": "FIT10", "percent": 10, "from": "2026-12-01", "to": "2027-01-31", "min_amount": 2000},
+        {"code": "WARMUP", "percent": 15, "from": "2026-11-01", "to": "2026-11-30", "min_amount": null},
+        {"code": "BIG", "percent": 5, "from": "2026-01-01", "to": "2026-12-31", "min_amount": 10000}
+    ]
+}
