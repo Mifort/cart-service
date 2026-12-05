@@ -49,63 +49,15 @@ final class CartCalculator
         $items = $this->items($input);
         $registeredPercent = $registered ? $this->catalog->registeredDiscountPercent : 0;
 
-        $lines = [];
-        $prePromoSubtotal = 0;
-        foreach ($items as $item) {
-            $product = $item['product'];
-            $categoryPercent = $this->categoryPercent($product, $asOf);
-            $prePromoTotal = $this->rubles($product['price'], $item['qty'], [$categoryPercent, $registeredPercent]);
-            $prePromoSubtotal += $prePromoTotal;
-            $lines[] = [
-                'product' => $product,
-                'qty' => $item['qty'],
-                'category_percent' => $categoryPercent,
-                'pre_promo_total' => $prePromoTotal,
-            ];
-        }
-
+        $lines = $this->prePromoLines($items, $registeredPercent, $asOf);
+        $prePromoSubtotal = array_sum(array_column($lines, 'pre_promo_total'));
         $promoPercent = $this->promoPercent($input, $asOf, $prePromoSubtotal);
 
-        $resultLines = [];
-        $subtotal = 0;
-        $payments = [];
-        foreach ($this->catalog->legalEntities as $entity) {
-            $payments[$entity['id']] = 0;
-        }
-        foreach ($lines as $line) {
-            $product = $line['product'];
-            $lineTotal = $this->rubles(
-                $product['price'],
-                $line['qty'],
-                [$line['category_percent'], $registeredPercent, $promoPercent],
-            );
-            $subtotal += $lineTotal;
-            $payments[$product['legal_entity']] += $lineTotal;
-            $resultLines[] = [
-                'product_id' => $product['id'],
-                'name' => $product['name'],
-                'qty' => $line['qty'],
-                'unit_price' => $product['price'],
-                'category_discount_percent' => $line['category_percent'],
-                'registered_discount_percent' => $registeredPercent,
-                'promo_discount_percent' => $promoPercent,
-                'line_total' => $lineTotal,
-                'legal_entity' => $product['legal_entity'],
-            ];
-        }
+        $resultLines = $this->resultLines($lines, $registeredPercent, $promoPercent);
+        $subtotal = array_sum(array_column($resultLines, 'line_total'));
 
         $thresholdReached = $subtotal >= $this->catalog->orderThreshold;
         $deliveryPrice = $this->deliveryPrice($deliveryType, $thresholdReached);
-        $payments[$this->catalog->delivery['paid_by']] += $deliveryPrice;
-
-        $paymentRows = [];
-        foreach ($this->catalog->legalEntities as $entity) {
-            $paymentRows[] = [
-                'legal_entity' => $entity['id'],
-                'name' => $entity['name'],
-                'amount' => $payments[$entity['id']],
-            ];
-        }
 
         return [
             'lines' => $resultLines,
@@ -117,8 +69,91 @@ final class CartCalculator
                 'free' => $deliveryPrice === 0,
             ],
             'total' => $subtotal + $deliveryPrice,
-            'payments' => $paymentRows,
+            'payments' => $this->paymentRows($resultLines, $deliveryPrice),
         ];
+    }
+
+    /**
+     * Считает процент категории и сумму строки до промокода.
+     *
+     * @param list<array{product: array<string, mixed>, qty: int}> $items
+     * @return list<array{product: array<string, mixed>, qty: int, category_percent: int, pre_promo_total: int}>
+     */
+    private function prePromoLines(array $items, int $registeredPercent, DateTimeImmutable $asOf): array
+    {
+        $lines = [];
+        foreach ($items as $item) {
+            $product = $item['product'];
+            $categoryPercent = $this->categoryPercent($product, $asOf);
+            $lines[] = [
+                'product' => $product,
+                'qty' => $item['qty'],
+                'category_percent' => $categoryPercent,
+                'pre_promo_total' => $this->rubles($product['price'], $item['qty'], [$categoryPercent, $registeredPercent]),
+            ];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Считает итоговые строки ответа вместе с промокодом.
+     *
+     * @param list<array{product: array<string, mixed>, qty: int, category_percent: int}> $lines
+     * @return list<array<string, mixed>>
+     */
+    private function resultLines(array $lines, int $registeredPercent, int $promoPercent): array
+    {
+        $resultLines = [];
+        foreach ($lines as $line) {
+            $product = $line['product'];
+            $resultLines[] = [
+                'product_id' => $product['id'],
+                'name' => $product['name'],
+                'qty' => $line['qty'],
+                'unit_price' => $product['price'],
+                'category_discount_percent' => $line['category_percent'],
+                'registered_discount_percent' => $registeredPercent,
+                'promo_discount_percent' => $promoPercent,
+                'line_total' => $this->rubles(
+                    $product['price'],
+                    $line['qty'],
+                    [$line['category_percent'], $registeredPercent, $promoPercent],
+                ),
+                'legal_entity' => $product['legal_entity'],
+            ];
+        }
+
+        return $resultLines;
+    }
+
+    /**
+     * Раскладывает итог по юрлицам и добавляет доставку к назначенному.
+     *
+     * @param list<array<string, mixed>> $resultLines
+     * @return list<array{legal_entity: string, name: string, amount: int}>
+     */
+    private function paymentRows(array $resultLines, int $deliveryPrice): array
+    {
+        $payments = [];
+        foreach ($this->catalog->legalEntities as $entity) {
+            $payments[$entity['id']] = 0;
+        }
+        foreach ($resultLines as $line) {
+            $payments[$line['legal_entity']] += $line['line_total'];
+        }
+        $payments[$this->catalog->delivery['paid_by']] += $deliveryPrice;
+
+        $rows = [];
+        foreach ($this->catalog->legalEntities as $entity) {
+            $rows[] = [
+                'legal_entity' => $entity['id'],
+                'name' => $entity['name'],
+                'amount' => $payments[$entity['id']],
+            ];
+        }
+
+        return $rows;
     }
 
     /**
