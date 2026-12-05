@@ -13,6 +13,7 @@
     <file>common/fixtures</file>
     <file>common/mail</file>
     <file>common/models</file>
+    <file>common/cart</file>
     <file>common/widgets</file>
     <file>frontend/assets</file>
     <file>frontend/controllers</file>
