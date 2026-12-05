@@ -11,6 +11,9 @@ use RuntimeException;
  */
 final class CalculationException extends RuntimeException
 {
+    /**
+     * Запоминает код ошибки и текст для ответа API.
+     */
     public function __construct(
         public readonly string $errorCode,
         string $message,

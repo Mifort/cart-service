@@ -20,6 +20,8 @@ class CartController extends Controller
     public $enableCsrfValidation = false;
 
     /**
+     * Принимает JSON корзины и возвращает расчёт или ошибку 422.
+     *
      * @return array<string, mixed>
      */
     public function actionCalculate(): array

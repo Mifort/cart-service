@@ -111,6 +111,7 @@ const error = ref('');
 const loadError = ref('');
 const pending = ref(false);
 
+// Загружает каталог и обнуляет количества.
 onMounted(async () => {
   try {
     const response = await fetch('/api/catalog');
@@ -126,6 +127,7 @@ onMounted(async () => {
   }
 });
 
+// Отправляет корзину на расчёт и показывает итог или ошибку.
 async function calculate() {
   error.value = '';
   const items = Object.entries(quantities)
@@ -164,6 +166,7 @@ async function calculate() {
   }
 }
 
+// Собирает подпись скидок одной строки.
 function discounts(line) {
   const parts = [];
   if (line.category_discount_percent) {
@@ -178,6 +181,7 @@ function discounts(line) {
   return parts.length ? parts.join(', ') : 'нет';
 }
 
+// Форматирует сумму в рублях.
 function formatMoney(amount) {
   if (amount === undefined || amount === null) {
     return '';

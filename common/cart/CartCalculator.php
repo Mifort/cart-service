@@ -28,11 +28,16 @@ final class CartCalculator
     private const TIMEZONE = 'Europe/Moscow';
     private const MAX_QTY = 100;
 
+    /**
+     * Принимает каталог, по которому считается корзина.
+     */
     public function __construct(private readonly Catalog $catalog)
     {
     }
 
     /**
+     * Считает строки, подарок, доставку и два платежа.
+     *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
@@ -116,6 +121,9 @@ final class CartCalculator
         ];
     }
 
+    /**
+     * Переводит момент расчёта в московское время или берёт текущее.
+     */
     private function asOf(?DateTimeImmutable $asOf): DateTimeImmutable
     {
         $timezone = new DateTimeZone(self::TIMEZONE);
@@ -127,6 +135,8 @@ final class CartCalculator
     }
 
     /**
+     * Читает флаг зарегистрированного покупателя.
+     *
      * @param array<string, mixed> $input
      */
     private function registered(array $input): bool
@@ -140,6 +150,8 @@ final class CartCalculator
     }
 
     /**
+     * Читает тип доставки: обычная или экспресс.
+     *
      * @param array<string, mixed> $input
      */
     private function deliveryType(array $input): string
@@ -153,6 +165,8 @@ final class CartCalculator
     }
 
     /**
+     * Собирает строки корзины, склеивает повторы и проверяет количество.
+     *
      * @param array<string, mixed> $input
      * @return list<array{product: array<string, mixed>, qty: int}>
      */
@@ -197,6 +211,8 @@ final class CartCalculator
     }
 
     /**
+     * Выбирает наибольший процент действующих акций категорий товара.
+     *
      * @param array<string, mixed> $product
      */
     private function categoryPercent(array $product, DateTimeImmutable $asOf): int
@@ -228,6 +244,8 @@ final class CartCalculator
     }
 
     /**
+     * Возвращает процент промокода или отклоняет код вне правил.
+     *
      * @param array<string, mixed> $input
      */
     private function promoPercent(array $input, DateTimeImmutable $asOf, int $prePromoSubtotal): int
@@ -262,6 +280,9 @@ final class CartCalculator
         return $promo['percent'];
     }
 
+    /**
+     * Считает цену доставки с учётом порога заказа.
+     */
     private function deliveryPrice(string $type, bool $thresholdReached): int
     {
         if ($type === 'express') {
@@ -275,6 +296,8 @@ final class CartCalculator
     }
 
     /**
+     * Возвращает подарок из каталога.
+     *
      * @return array{product_id: string, name: string}
      */
     private function gift(): array

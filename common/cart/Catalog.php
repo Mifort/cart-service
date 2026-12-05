@@ -19,6 +19,8 @@ use RuntimeException;
 final class Catalog
 {
     /**
+     * Собирает уже проверенный каталог.
+     *
      * @param array<string, LegalEntity> $legalEntities
      * @param array<string, Category> $categories
      * @param array<string, Product> $products
@@ -37,11 +39,17 @@ final class Catalog
     ) {
     }
 
+    /**
+     * Читает боевой каталог из common/data/catalog.json.
+     */
     public static function fromDefault(): self
     {
         return self::fromFile(dirname(__DIR__) . '/data/catalog.json');
     }
 
+    /**
+     * Читает каталог из JSON-файла и проверяет его форму.
+     */
     public static function fromFile(string $path): self
     {
         try {
@@ -58,6 +66,8 @@ final class Catalog
     }
 
     /**
+     * Проверяет массив каталога и собирает из него объект.
+     *
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
@@ -185,6 +195,8 @@ final class Catalog
     }
 
     /**
+     * Проверяет процент и даты одной акции.
+     *
      * @param array<string, mixed> $promotion
      * @return Promotion
      */

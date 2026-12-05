@@ -17,6 +17,8 @@ class CatalogController extends Controller
     public $enableCsrfValidation = false;
 
     /**
+     * Отдаёт странице товары, доставку и порог заказа без промокодов.
+     *
      * @return array<string, mixed>
      */
     public function actionIndex(): array
